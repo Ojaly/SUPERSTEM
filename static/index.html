@@ -1,0 +1,386 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>STEM Separator</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Segoe UI', system-ui, sans-serif;
+      background: #0f0f13;
+      color: #e8e8f0;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .card {
+      background: #1a1a24;
+      border: 1px solid #2a2a3a;
+      border-radius: 16px;
+      padding: 40px;
+      width: 100%;
+      max-width: 560px;
+      box-shadow: 0 20px 60px rgba(0,0,0,0.5);
+    }
+
+    h1 {
+      font-size: 1.6rem;
+      font-weight: 700;
+      margin-bottom: 4px;
+      background: linear-gradient(135deg, #a78bfa, #60a5fa);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .subtitle {
+      font-size: 0.85rem;
+      color: #666;
+      margin-bottom: 32px;
+    }
+
+    /* Drop zone */
+    .dropzone {
+      border: 2px dashed #3a3a50;
+      border-radius: 12px;
+      padding: 48px 24px;
+      text-align: center;
+      cursor: pointer;
+      transition: border-color 0.2s, background 0.2s;
+      position: relative;
+    }
+
+    .dropzone:hover, .dropzone.drag-over {
+      border-color: #a78bfa;
+      background: rgba(167,139,250,0.06);
+    }
+
+    .dropzone input[type="file"] {
+      position: absolute;
+      inset: 0;
+      opacity: 0;
+      cursor: pointer;
+    }
+
+    .dropzone .icon { font-size: 2.5rem; margin-bottom: 12px; }
+
+    .dropzone p {
+      font-size: 0.95rem;
+      color: #999;
+    }
+
+    .dropzone .filename {
+      margin-top: 10px;
+      font-size: 0.85rem;
+      color: #a78bfa;
+      font-weight: 600;
+    }
+
+    /* Button */
+    .btn {
+      width: 100%;
+      margin-top: 20px;
+      padding: 14px;
+      background: linear-gradient(135deg, #7c3aed, #2563eb);
+      border: none;
+      border-radius: 10px;
+      color: #fff;
+      font-size: 1rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: opacity 0.2s, transform 0.1s;
+    }
+
+    .btn:hover:not(:disabled) { opacity: 0.9; transform: translateY(-1px); }
+    .btn:disabled { opacity: 0.4; cursor: not-allowed; }
+
+    /* Status */
+    .status-area {
+      margin-top: 28px;
+      display: none;
+    }
+
+    .status-label {
+      font-size: 0.85rem;
+      color: #888;
+      margin-bottom: 8px;
+    }
+
+    .progress-bar-wrap {
+      background: #252535;
+      border-radius: 8px;
+      height: 8px;
+      overflow: hidden;
+    }
+
+    .progress-bar {
+      height: 100%;
+      border-radius: 8px;
+      background: linear-gradient(90deg, #7c3aed, #2563eb);
+      width: 0%;
+      transition: width 0.4s ease;
+    }
+
+    .progress-bar.indeterminate {
+      width: 40%;
+      animation: slide 1.4s ease-in-out infinite;
+    }
+
+    @keyframes slide {
+      0%   { transform: translateX(-100%); }
+      100% { transform: translateX(350%); }
+    }
+
+    .status-text {
+      margin-top: 10px;
+      font-size: 0.9rem;
+      color: #bbb;
+    }
+
+    /* Stems */
+    .stems-area {
+      margin-top: 28px;
+      display: none;
+    }
+
+    .stems-title {
+      font-size: 0.85rem;
+      color: #888;
+      margin-bottom: 14px;
+    }
+
+    .stem-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+
+    .stem-btn {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 14px 16px;
+      border-radius: 10px;
+      border: 1px solid #2a2a3a;
+      background: #12121c;
+      color: #e8e8f0;
+      font-size: 0.9rem;
+      font-weight: 600;
+      text-decoration: none;
+      transition: border-color 0.2s, background 0.2s;
+      cursor: pointer;
+    }
+
+    .stem-btn:hover {
+      border-color: #7c3aed;
+      background: rgba(124,58,237,0.12);
+    }
+
+    .stem-btn .stem-icon { font-size: 1.4rem; }
+
+    .stem-btn .stem-info { display: flex; flex-direction: column; }
+    .stem-btn .stem-name { font-size: 0.9rem; }
+    .stem-btn .stem-sub  { font-size: 0.7rem; color: #666; font-weight: 400; }
+
+    /* Error */
+    .error-box {
+      margin-top: 20px;
+      padding: 14px;
+      border-radius: 10px;
+      background: rgba(239,68,68,0.1);
+      border: 1px solid rgba(239,68,68,0.3);
+      color: #f87171;
+      font-size: 0.88rem;
+      display: none;
+    }
+
+    .gpu-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 0.72rem;
+      color: #4ade80;
+      background: rgba(74,222,128,0.1);
+      border: 1px solid rgba(74,222,128,0.25);
+      border-radius: 20px;
+      padding: 3px 10px;
+      margin-left: 8px;
+      vertical-align: middle;
+    }
+  </style>
+</head>
+<body>
+<div class="card">
+  <h1>STEM Separator <span class="gpu-badge">&#9654; GPU</span></h1>
+  <p class="subtitle">Demucs mdx_extra — ボーカル・ドラム・ベース・その他に分離</p>
+
+  <div class="dropzone" id="dropzone">
+    <input type="file" id="fileInput" accept=".mp3,.wav" />
+    <div class="icon">🎵</div>
+    <p>MP3 または WAV をドロップ<br>またはクリックして選択</p>
+    <p class="filename" id="filename"></p>
+  </div>
+
+  <button class="btn" id="uploadBtn" disabled>分離を開始する</button>
+
+  <div class="status-area" id="statusArea">
+    <p class="status-label">処理状況</p>
+    <div class="progress-bar-wrap">
+      <div class="progress-bar indeterminate" id="progressBar"></div>
+    </div>
+    <p class="status-text" id="statusText">アップロード中...</p>
+  </div>
+
+  <div class="error-box" id="errorBox"></div>
+
+  <div class="stems-area" id="stemsArea">
+    <p class="stems-title">分離完了 — 個別にダウンロード</p>
+    <div class="stem-grid" id="stemGrid"></div>
+  </div>
+</div>
+
+<script>
+const STEM_META = {
+  vocals: { icon: '🎤', label: 'ボーカル',   sub: 'vocals.wav' },
+  drums:  { icon: '🥁', label: 'ドラム',     sub: 'drums.wav'  },
+  bass:   { icon: '🎸', label: 'ベース',     sub: 'bass.wav'   },
+  other:  { icon: '🎹', label: 'その他',     sub: 'other.wav'  },
+};
+
+let selectedFile = null;
+let pollTimer = null;
+
+const dropzone   = document.getElementById('dropzone');
+const fileInput  = document.getElementById('fileInput');
+const filenameEl = document.getElementById('filename');
+const uploadBtn  = document.getElementById('uploadBtn');
+const statusArea = document.getElementById('statusArea');
+const progressBar= document.getElementById('progressBar');
+const statusText = document.getElementById('statusText');
+const errorBox   = document.getElementById('errorBox');
+const stemsArea  = document.getElementById('stemsArea');
+const stemGrid   = document.getElementById('stemGrid');
+
+fileInput.addEventListener('change', () => {
+  if (fileInput.files[0]) selectFile(fileInput.files[0]);
+});
+
+dropzone.addEventListener('dragover', e => { e.preventDefault(); dropzone.classList.add('drag-over'); });
+dropzone.addEventListener('dragleave', () => dropzone.classList.remove('drag-over'));
+dropzone.addEventListener('drop', e => {
+  e.preventDefault();
+  dropzone.classList.remove('drag-over');
+  if (e.dataTransfer.files[0]) selectFile(e.dataTransfer.files[0]);
+});
+
+function selectFile(file) {
+  const ext = file.name.split('.').pop().toLowerCase();
+  if (!['mp3','wav'].includes(ext)) {
+    showError('MP3 または WAV ファイルを選択してください。');
+    return;
+  }
+  selectedFile = file;
+  filenameEl.textContent = file.name;
+  uploadBtn.disabled = false;
+  hideResults();
+}
+
+uploadBtn.addEventListener('click', async () => {
+  if (!selectedFile) return;
+  await startUpload();
+});
+
+async function startUpload() {
+  uploadBtn.disabled = true;
+  hideResults();
+  showStatus('アップロード中...');
+
+  const form = new FormData();
+  form.append('file', selectedFile);
+
+  let jobId;
+  try {
+    const res = await fetch('/upload', { method: 'POST', body: form });
+    if (!res.ok) {
+      const err = await res.json();
+      throw new Error(err.detail || 'アップロードに失敗しました');
+    }
+    const data = await res.json();
+    jobId = data.job_id;
+  } catch (e) {
+    showError(e.message);
+    uploadBtn.disabled = false;
+    return;
+  }
+
+  showStatus('GPU で処理中... (数分かかる場合があります)');
+  pollStatus(jobId);
+}
+
+function pollStatus(jobId) {
+  clearTimeout(pollTimer);
+  pollTimer = setTimeout(async () => {
+    try {
+      const res = await fetch(`/status/${jobId}`);
+      const data = await res.json();
+
+      if (data.status === 'done') {
+        showStems(jobId, data.stems);
+      } else if (data.status === 'error') {
+        showError('処理エラー: ' + (data.error || '不明なエラー'));
+        uploadBtn.disabled = false;
+      } else {
+        pollStatus(jobId);
+      }
+    } catch {
+      pollStatus(jobId);
+    }
+  }, 2000);
+}
+
+function showStatus(msg) {
+  statusArea.style.display = 'block';
+  statusText.textContent = msg;
+  progressBar.classList.add('indeterminate');
+}
+
+function showStems(jobId, stems) {
+  statusArea.style.display = 'none';
+  stemsArea.style.display = 'block';
+  stemGrid.innerHTML = '';
+
+  stems.forEach(stem => {
+    const meta = STEM_META[stem] || { icon: '🎵', label: stem, sub: stem + '.wav' };
+    const a = document.createElement('a');
+    a.className = 'stem-btn';
+    a.href = `/download/${jobId}/${stem}`;
+    a.download = meta.sub;
+    a.innerHTML = `
+      <span class="stem-icon">${meta.icon}</span>
+      <span class="stem-info">
+        <span class="stem-name">${meta.label}</span>
+        <span class="stem-sub">${meta.sub}</span>
+      </span>`;
+    stemGrid.appendChild(a);
+  });
+
+  uploadBtn.disabled = false;
+}
+
+function showError(msg) {
+  errorBox.textContent = msg;
+  errorBox.style.display = 'block';
+  statusArea.style.display = 'none';
+}
+
+function hideResults() {
+  errorBox.style.display = 'none';
+  stemsArea.style.display = 'none';
+  statusArea.style.display = 'none';
+}
+</script>
+</body>
+</html>

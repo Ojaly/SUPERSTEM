@@ -1,0 +1,17 @@
+__pycache__/
+*.py[cod]
+*.egg-info/
+.env
+venv/
+.venv/
+dist/
+build/
+
+# Demucs キャッシュ・モデルファイル
+*.th
+*.pt
+/models/
+
+# 一時ファイル（アップロード・出力）
+/tmp/
+*.wav.tmp
